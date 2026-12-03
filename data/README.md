@@ -15,6 +15,35 @@ The baseline is designed to work with either permitted pair (for example IITD v1
 as A and PolyU-IITD v3 as B); this is a deployment choice, not an endorsement
 that the datasets share consent scope or that they may be redistributed.
 
+## HandTrust-Bench core: audited metadata required
+
+The MSc core expects Tongji/TJU with subject, palm, and session metadata. Do
+not infer these identifiers from filenames. After confirming the release,
+licence, and mapping with the dataset provider, create a local-only CSV:
+
+```csv
+image_id,subject_id,palm_id,session_id
+relative/path/to/image.png,S001,L,1
+relative/path/to/image.png,S001,L,2
+```
+
+`subject_id` is the splitting unit: both palms and every session for one
+person must remain in exactly one train/val/test partition. `palm_id` is used
+to form genuine pairs; it prevents treating a subject's left and right palms
+as the same biometric. Generate a subject split and then the core manifests:
+
+```bash
+python src/splits.py --metadata data/tongji_metadata.csv --output data/splits/tongji_subject_seed2026.json --seed 2026
+python src/protocols.py --metadata data/tongji_metadata.csv --split data/splits/tongji_subject_seed2026.json --protocol A --output data/pairs/tongji_A_test.json
+python src/protocols.py --metadata data/tongji_metadata.csv --split data/splits/tongji_subject_seed2026.json --protocol B --output data/pairs/tongji_B_test.json
+```
+
+Pair manifests are local artifacts and are ignored by Git along with images.
+Protocol A uses session 1 only. Protocol B matches session-1 enrolment to
+session-2 query images, and excludes same-subject pairs from impostors.
+
+## Generic fallback layout
+
 Expected layout (sessions are optional):
 
 ```

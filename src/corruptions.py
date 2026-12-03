@@ -7,9 +7,9 @@ LEVELS = (1, 2, 3)
 
 # Definitions are deliberately explicit so results can be reproduced and reported.
 SEVERITY_DEFINITIONS = {
-    "brightness": (0.8, 0.6, 0.4), "contrast": (0.8, 0.6, 0.4),
-    "blur": (0.7, 1.4, 2.5), "noise": (5, 12, 24), "jpeg": (60, 35, 15),
-    "rotate": (3, 7, 12), "translate": (3, 7, 12),
+    "brightness": (0.75, 0.55, 0.35), "contrast": (0.70, 0.50, 0.30),
+    "blur": (1.0, 2.0, 3.0), "noise": (0.02, 0.05, 0.10), "jpeg": (60, 30, 10),
+    "rotate": (3, 6, 10), "translate": (0.02, 0.05, 0.08),
 }
 
 
@@ -20,16 +20,20 @@ def corrupt(image, kind, level, rng=None):
     preventing repeated runs from sampling different noise fields.
     """
     if level not in LEVELS: raise ValueError("level must be 1, 2, or 3")
+    rng = rng or np.random.default_rng()
     if kind == "brightness": return ImageEnhance.Brightness(image).enhance(SEVERITY_DEFINITIONS[kind][level-1])
     if kind == "contrast": return ImageEnhance.Contrast(image).enhance(SEVERITY_DEFINITIONS[kind][level-1])
     if kind == "blur": return image.filter(ImageFilter.GaussianBlur(SEVERITY_DEFINITIONS[kind][level-1]))
-    if kind == "rotate": return image.rotate(SEVERITY_DEFINITIONS[kind][level-1], fillcolor=0)
+    if kind == "rotate":
+        angle = SEVERITY_DEFINITIONS[kind][level-1] * rng.choice((-1, 1))
+        return image.rotate(angle, fillcolor=0)
     if kind == "translate":
-        pixels = SEVERITY_DEFINITIONS[kind][level-1]; return image.transform(image.size, Image.AFFINE, (1, 0, pixels, 0, 1, pixels))
+        fraction = SEVERITY_DEFINITIONS[kind][level-1]
+        dx = round(image.width * fraction) * rng.choice((-1, 1)); dy = round(image.height * fraction) * rng.choice((-1, 1))
+        return image.transform(image.size, Image.AFFINE, (1, 0, dx, 0, 1, dy))
     if kind == "jpeg":
         buffer = BytesIO(); image.save(buffer, "JPEG", quality=SEVERITY_DEFINITIONS[kind][level-1]); return Image.open(BytesIO(buffer.getvalue())).copy()
     if kind == "noise":
-        rng = rng or np.random.default_rng()
-        arr = np.asarray(image).astype(np.float32); arr += rng.normal(0, SEVERITY_DEFINITIONS[kind][level-1], arr.shape)
+        arr = np.asarray(image).astype(np.float32); arr += rng.normal(0, SEVERITY_DEFINITIONS[kind][level-1] * 255, arr.shape)
         return Image.fromarray(np.uint8(np.clip(arr, 0, 255)))
     raise ValueError(f"Unknown corruption: {kind}")

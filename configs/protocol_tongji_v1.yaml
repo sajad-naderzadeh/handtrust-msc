@@ -1,0 +1,24 @@
+# Frozen protocol specification before any licensed-data test evaluation.
+protocol_name: HandTrust-Bench Tongji core
+protocol_version: 1
+status: pending_dataset_audit
+splitting_unit: subject_id
+sessions:
+  development: "1"
+  held_out: "2"
+protocols:
+  A: within-session session 1, held-out subjects
+  B: session-1 enrollment versus session-2 query, held-out subjects
+  D: seven controlled corruptions on locked Protocol-A test samples
+threshold:
+  source: validation session 1 pairs only
+  operating_point: fmr_0.01
+corruptions:
+  brightness: [0.75, 0.55, 0.35]
+  contrast: [0.70, 0.50, 0.30]
+  blur_sigma_px: [1, 2, 3]
+  gaussian_noise_std_normalized: [0.02, 0.05, 0.10]
+  jpeg_quality: [60, 30, 10]
+  rotation_abs_degrees: [3, 6, 10]
+  translation_fraction: [0.02, 0.05, 0.08]
+seeds: [2026, 2027, 2028]
