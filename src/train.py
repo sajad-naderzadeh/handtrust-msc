@@ -47,8 +47,12 @@ def main():
     requested_device = cfg["train"].get("device", "auto")
     device = torch.device("cuda" if requested_device == "auto" and torch.cuda.is_available() else ("cpu" if requested_device == "auto" else requested_device))
     d, t, ev = cfg["data"], cfg["train"], cfg["evaluation"]
-    train_ds = PalmDataset(d["root"], d["split_file"], "train", build_transform(d["image_size"], t["augmentation"]))
-    val_ds = PalmDataset(d["root"], d["split_file"], "val", build_transform(d["image_size"]))
+    metadata_file = d.get("metadata_file")
+    label_unit = d.get("label_unit", "subject")
+    session_one = d.get("development_session")
+    train_arm = t.get("augmentation_arm", "control") if t.get("augmentation", False) else "control"
+    train_ds = PalmDataset(d["root"], d["split_file"], "train", build_transform(d["image_size"], True, train_arm, t.get("augmentation_probability", 0.5)), metadata_file, [session_one] if session_one is not None else None, label_unit)
+    val_ds = PalmDataset(d["root"], d["split_file"], "val", build_transform(d["image_size"]), metadata_file, [session_one] if session_one is not None else None, label_unit)
     p, k = t.get("identities_per_batch", 8), t.get("samples_per_identity", 4)
     sampler = PKBatchSampler([label for _, label in train_ds.samples], p, k, cfg["seed"])
     loader = DataLoader(train_ds, batch_sampler=sampler, num_workers=t["num_workers"], pin_memory=device.type == "cuda")
@@ -61,7 +65,7 @@ def main():
     checkpoint = Path(t["checkpoint"]); checkpoint.parent.mkdir(parents=True, exist_ok=True)
     run_dir = Path("results") / cfg["experiment"]; run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
-    metadata = {"git_commit": git_commit_hash(), "device": str(device), "seed": cfg["seed"], "batch_structure": f"{p} identities x {k} images"}
+    metadata = {"git_commit": git_commit_hash(), "device": str(device), "seed": cfg["seed"], "batch_structure": f"{p} identities x {k} images", "augmentation_arm": train_arm, "development_session": session_one, "label_unit": label_unit}
     (run_dir / "run_metadata.json").write_text(json.dumps(metadata, indent=2))
     best_eer, best_epoch, stale_epochs, history = float("inf"), 0, 0, []
     patience = t.get("early_stopping_patience")

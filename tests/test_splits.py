@@ -1,5 +1,8 @@
 import csv
+import json
 
+from PIL import Image
+from src.datasets import PalmDataset
 from src.splits import make_split, metadata_identities
 
 
@@ -27,3 +30,21 @@ def test_metadata_uses_subject_not_palm_as_splitting_unit(tmp_path):
     identities, _ = metadata_identities(metadata)
     assert set(identities) == {"a", "b", "c"}
     assert all(len(images) == 4 for images in identities.values())
+
+
+def test_metadata_dataset_filters_to_development_session_and_palm_labels(tmp_path):
+    root = tmp_path / "rois"; metadata = tmp_path / "metadata.csv"; split_file = tmp_path / "split.json"
+    records = []
+    for subject in ("a", "b"):
+        for palm in ("L", "R"):
+            for session in ("1", "2"):
+                image_id = f"{subject}/{palm}/{session}.png"
+                path = root / image_id; path.parent.mkdir(parents=True, exist_ok=True); Image.new("L", (8, 8)).save(path)
+                records.append({"image_id": image_id, "subject_id": subject, "palm_id": palm, "session_id": session})
+    with metadata.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=["image_id", "subject_id", "palm_id", "session_id"]); writer.writeheader(); writer.writerows(records)
+    split_file.write_text(json.dumps({"identities": {"train": ["a", "b"]}, "files": {"a": [], "b": []}}))
+    dataset = PalmDataset(root, split_file, "train", metadata_file=metadata, sessions=["1"], label_unit="palm")
+    assert len(dataset) == 4
+    assert len(dataset.label_map) == 4
+    assert {row["session_id"] for row in dataset.sample_metadata} == {"1"}

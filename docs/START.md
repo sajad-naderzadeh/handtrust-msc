@@ -17,6 +17,14 @@
 - validate leakage conditions using synthetic tests;
 - prepare draft protocol, training-arm configs, and statistical helpers.
 
+## Current engineering status
+
+Subject/session metadata loading, enrolment/query manifest construction,
+three-arm training transforms, and subject-cluster bootstrap utilities are
+implemented and tested with synthetic inputs. Classical LBP/HOG anchoring,
+the validation-only pilot report, formal H1-H4 decision logic, and actual
+Tongji execution remain pending.
+
 ## Stop conditions
 
 Do not train or evaluate on a test split until the audit, validation-only

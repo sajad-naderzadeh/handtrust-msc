@@ -1,0 +1,8 @@
+# Planned minimum MSc matrix. Runs begin only after the Session-1 pilot and protocol freeze.
+losses: [triplet, arcface]
+arms: [control, photometric, geometric]
+seeds: [2026, 2027, 2028]
+minimum_training_runs: 18
+development_session: "1"
+held_out_session: "2"
+threshold_operating_point: fmr_0.01

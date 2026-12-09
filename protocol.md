@@ -90,3 +90,8 @@ training seeds are not treated as independent people. H1 tests cross-session
 change per loss; H2/H3 are exploratory corruption/augmentation comparisons;
 H4 compares session shift with the absolute clean loss difference only after a
 validation-defined practical margin and floor gate have been frozen.
+
+The implementation weights a genuine pair by its resampled subject
+multiplicity and a different-subject impostor pair by the product of both
+subject multiplicities. This is an explicit approximation for dyadic pair
+dependence and will be retained in the methods/limitations text.
