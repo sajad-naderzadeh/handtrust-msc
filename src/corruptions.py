@@ -1,6 +1,7 @@
 """Controlled, synthetic image degradations; they are not real capture shifts."""
 from io import BytesIO
 from PIL import Image, ImageEnhance, ImageFilter
+import hashlib
 import numpy as np
 
 LEVELS = (1, 2, 3)
@@ -37,3 +38,10 @@ def corrupt(image, kind, level, rng=None):
         arr = np.asarray(image).astype(np.float32); arr += rng.normal(0, SEVERITY_DEFINITIONS[kind][level-1] * 255, arr.shape)
         return Image.fromarray(np.uint8(np.clip(arr, 0, 255)))
     raise ValueError(f"Unknown corruption: {kind}")
+
+
+def corrupt_for_image(image, image_id, kind, level, base_seed=2026):
+    """Apply a stable per-image corruption independent of loader order."""
+    token = f"{base_seed}|{image_id}|{kind}|{level}".encode()
+    seed = int.from_bytes(hashlib.sha256(token).digest()[:8], "little")
+    return corrupt(image, kind, level, np.random.default_rng(seed))

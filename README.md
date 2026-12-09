@@ -12,7 +12,7 @@ Reproducible palmprint verification benchmark with robustness and reliability an
 
 ## Data and scope
 
-Use dataset A for training, validation, and test; use dataset B only for cross-dataset testing without fine-tuning. Candidate sources include PolyU, CASIA, IIT Delhi, Tongji, and 11k Hands, but access terms can change and may require formal permission. Verify the current licence, consent constraints, and intended-use conditions directly with the data owner before downloading. No data are versioned here; see [data/README.md](data/README.md).
+The core study uses an audited Tongji/TJU contactless-palmprint release. Dataset B is optional, cross-dataset testing only and never receives fine-tuning. Verify the current licence, consent constraints, and intended-use conditions directly with the data owner before extracting or running a dataset. No raw data, audited metadata, split manifests, or pair manifests are versioned here; see [data/README.md](data/README.md).
 
 The expected input is a pre-cropped palm ROI arranged by identity (optional session subfolders). Split generation creates a seed-pinned JSON manifest with disjoint identities. If session separation is required by the selected dataset, arrange sessions explicitly and extend the split policy before running; do not silently mix them across evaluation roles.
 
@@ -26,7 +26,7 @@ python src/train.py --config configs/triplet.yaml
 python src/evaluate.py --config configs/triplet.yaml
 ```
 
-Run the ArcFace comparison with `configs/arcface.yaml`. Change `augmentation` to `false` for the paired augmentation ablation. Outputs are written to `results/<experiment>/`:
+For the actual MSc matrix use the six independent files in `configs/matrix/` (Triplet/ArcFace × control/photometric/geometric); repeat each with the three locked seeds. Outputs are written to `results/<experiment>/`:
 
 - `metrics.json`: EER, FNMR at FMR 1% and 0.1%, calibration (ECE/Brier), score- and quality-based risk–coverage, corruption rows, and cross-dataset result.
 - `corruptions.csv`: EER and ΔEER for each corruption and severity 1–3.
@@ -43,6 +43,34 @@ Run the ArcFace comparison with `configs/arcface.yaml`. Change `augmentation` to
 - **Reliability:** Platt or isotonic calibration fitted only on validation pairs; ECE and Brier on test. The default calibration set has balanced genuine/impostor pairs and its reported probability is conditional on that sampling prevalence—it is not a deployment probability. Risk–coverage rejects pairs nearest an EER-derived validation threshold.
 
 The default quality proxy is available in `src/reliability.py` (variance of Laplacian) for a separate low-quality-rejection analysis. Any claim that rejection improves performance must report both retained coverage and risk, and should include failure cases.
+
+## Fixed protocol evaluation and analysis
+
+After the data audit, generate fixed subject-disjoint manifests with
+`src/protocols.py`; then score only their declared enrolment/query pairs:
+
+```bash
+# Clean Protocol A/B model evaluation (the second manifest is validation-only).
+python src/evaluate.py --config configs/matrix/triplet_control.yaml \
+  --manifest data/pairs/test_a.json --validation-manifest data/pairs/val_a.json
+
+# Primary Protocol D: clean enrolment; only query is corrupted.
+python src/evaluate.py --config configs/matrix/triplet_control.yaml \
+  --manifest data/pairs/test_d.json --validation-manifest data/pairs/val_a.json \
+  --corruption blur --level 2
+
+# Transparent no-training HOG anchor on the same manifest.
+python src/classical_evaluate.py --root data/tongji --manifest data/pairs/test_a.json \
+  --validation-manifest data/pairs/val_a.json --output results/hog/test_a.json
+```
+
+`src/analysis.py` creates a subject-cluster-bootstrap ΔEER and effect plot from
+two scored manifest outputs. `src/hypotheses.py` applies the locked H1/H4
+floor-gate and Holm correction; H2/H3 remain exploratory. Use
+`src/failure_grid.py` only after the threshold is locked to make false-accept
+and false-reject diagnostic grids. The protocol-freeze checklist and provenance
+command are in [docs/PROTOCOL_FREEZE.md](docs/PROTOCOL_FREEZE.md); it must be
+completed before any held-out A/B/D result is inspected.
 
 `results/` is intentionally ignored because it can contain checkpoints and run artifacts. After a real, documented run, copy only selected figures with their result provenance to `docs/figures/` before embedding them in this README.
 

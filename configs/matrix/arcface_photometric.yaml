@@ -1,0 +1,7 @@
+experiment: tongji_arcface_photometric_seed2026
+seed: 2026
+data: {root: data/tongji, metadata_file: private/tongji_audit.csv, split_file: data/splits/tongji_subject_seed2026.json, development_session: "1", label_unit: palm, image_size: 224}
+model: {embedding_dim: 128, pretrained: true}
+loss: {name: arcface, margin: 0.5, scale: 30.0}
+train: {epochs: 20, batch_size: 32, lr: 0.0001, weight_decay: 0.00001, num_workers: 2, augmentation: true, augmentation_arm: photometric, augmentation_probability: 0.5, device: auto, identities_per_batch: 8, samples_per_identity: 4, early_stopping_patience: 5, checkpoint: results/checkpoints/tongji_arcface_photometric_seed2026.pt}
+evaluation: {pairs_per_identity: 20, impostor_pairs: 10000, calibration: platt, platt_c: 1000000.0, threshold_operating_point: fmr_0.01}

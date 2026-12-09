@@ -1,0 +1,2 @@
+source_id,full_citation,source_url_or_doi,dataset_exact_release,license_checked,roi_definition,subject_split_unit,left_right_hand_policy,session_protocol,model_or_descriptor,metric_and_threshold,tuning_data,comparability,checked_by,checked_date,notes
+EXAMPLE_REMOVE_ME,"Replace with a verified source",https://example.org,replace_me,no,unknown,unknown,unknown,unknown,unknown,unknown,unknown,not_assessed,unknown,YYYY-MM-DD,"Delete this example before protocol freeze"

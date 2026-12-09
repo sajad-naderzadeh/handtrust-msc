@@ -15,6 +15,64 @@ except ImportError:  # direct execution: python src/evaluate.py
     from reliability import fit_calibrator, calibrated_probability, ece_brier, risk_coverage, laplacian_variance, quality_risk_coverage
 from PIL import Image
 
+
+def manifest_role_plan(manifest, corruption=None, level=None):
+    """Validate a fixed manifest and state which side receives corruption.
+
+    Protocol D's primary analysis is deliberately asymmetric: the enrolment
+    image remains clean and only the query is synthetically corrupted.
+    """
+    protocol = str(manifest.get("protocol", "")).upper()
+    pairs = manifest.get("pairs", [])
+    if not pairs:
+        raise ValueError("Manifest contains no pairs.")
+    if corruption is not None and (protocol != "D" or level is None):
+        raise ValueError("Synthetic query corruption requires a Protocol-D manifest and --level.")
+    if protocol == "D" and corruption is None:
+        raise ValueError("Protocol D needs a declared --corruption and --level.")
+    if any("left_image_id" not in row or "right_image_id" not in row or row.get("label") not in (0, 1) for row in pairs):
+        raise ValueError("Each manifest pair needs left_image_id, right_image_id, and binary label.")
+    return {
+        "protocol": protocol,
+        "enrolment_ids": sorted({row["left_image_id"] for row in pairs}),
+        "query_ids": sorted({row["right_image_id"] for row in pairs}),
+        "corrupt_query_only": corruption is not None,
+    }
+
+
+@torch.inference_mode()
+def embed_manifest_paths(model, root, image_ids, transform, batch_size=64, corruption=None, level=None, seed=2026):
+    """Embed manifest image IDs, applying an optional stable corruption first."""
+    if corruption is not None:
+        try:
+            from .corruptions import corrupt_for_image
+        except ImportError:
+            from corruptions import corrupt_for_image
+    root = Path(root); device = next(model.parameters()).device
+    ids, tensors = [], []
+    for image_id in sorted(set(image_ids)):
+        image = Image.open(root / image_id).convert("RGB")
+        if corruption is not None:
+            image = corrupt_for_image(image, image_id, corruption, level, seed)
+        ids.append(image_id); tensors.append(transform(image))
+    result = {}
+    for start in range(0, len(ids), batch_size):
+        batch = torch.stack(tensors[start:start + batch_size]).to(device)
+        vectors = model(batch).cpu().numpy()
+        result.update(zip(ids[start:start + batch_size], vectors))
+    return result
+
+
+def score_manifest(model, root, manifest, transform, batch_size=64, corruption=None, level=None, seed=2026):
+    """Return cosine scores in manifest order without resampling any pairs."""
+    plan = manifest_role_plan(manifest, corruption, level)
+    enrolled = embed_manifest_paths(model, root, plan["enrolment_ids"], transform, batch_size, seed=seed)
+    queries = embed_manifest_paths(model, root, plan["query_ids"], transform, batch_size, corruption, level, seed)
+    rows = manifest["pairs"]
+    scores = np.asarray([float(np.dot(enrolled[row["left_image_id"]], queries[row["right_image_id"]])) for row in rows])
+    labels = np.asarray([row["label"] for row in rows])
+    return scores, labels, rows
+
 def verification_metrics(scores, labels):
     scores, labels = np.asarray(scores), np.asarray(labels)
     fpr, tpr, thresholds = roc_curve(labels, scores); fnr = 1-tpr
@@ -65,11 +123,32 @@ def embed(model, dataset, batch_size=64):
     return np.vstack(all_e), np.asarray(all_y)
 
 def main():
-    p = argparse.ArgumentParser(); p.add_argument("--config", required=True); p.add_argument("--checkpoint"); args = p.parse_args()
+    p = argparse.ArgumentParser(); p.add_argument("--config", required=True); p.add_argument("--checkpoint")
+    p.add_argument("--manifest", help="Fixed Protocol A/B/D JSON manifest to score.")
+    p.add_argument("--validation-manifest", help="Clean validation manifest used only to select the threshold.")
+    p.add_argument("--corruption", choices=("brightness", "contrast", "blur", "noise", "jpeg", "rotate", "translate"))
+    p.add_argument("--level", type=int, choices=(1, 2, 3))
+    args = p.parse_args()
     cfg = yaml.safe_load(open(args.config)); ckpt_path = args.checkpoint or cfg["train"]["checkpoint"]
     ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False); device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = PalmEmbedder(cfg["model"]["embedding_dim"], False).to(device); model.load_state_dict(ckpt["model"]); model.eval()
     d, ev = cfg["data"], cfg["evaluation"]
+    if args.manifest:
+        manifest = json.loads(Path(args.manifest).read_text())
+        scores, labels, rows = score_manifest(model, d["root"], manifest, build_transform(d["image_size"]), corruption=args.corruption, level=args.level, seed=cfg["seed"])
+        output = {"protocol": manifest.get("protocol"), "metrics": verification_metrics(scores, labels), "pairs": [{**row, "score": float(score)} for row, score in zip(rows, scores)]}
+        if args.validation_manifest:
+            validation = json.loads(Path(args.validation_manifest).read_text())
+            vs, vy, _ = score_manifest(model, d["root"], validation, build_transform(d["image_size"]), seed=cfg["seed"])
+            threshold, threshold_report = validation_threshold(vs, vy, ev.get("threshold_operating_point", "fmr_0.01"))
+            output["threshold"] = {"value": threshold, **threshold_report}
+            output["risk_coverage"] = risk_coverage(scores, labels, threshold)
+        out = Path("results") / cfg["experiment"]
+        out.mkdir(parents=True, exist_ok=True)
+        suffix = f"protocol_{manifest.get('protocol', 'unknown').lower()}" + (f"_{args.corruption}_{args.level}" if args.corruption else "")
+        (out / f"{suffix}.json").write_text(json.dumps(output, indent=2))
+        print(json.dumps(output["metrics"], indent=2)); print(f"Wrote {out / f'{suffix}.json'}")
+        return
     val = PalmDataset(d["root"], d["split_file"], "val", build_transform(d["image_size"]))
     test = PalmDataset(d["root"], d["split_file"], "test", build_transform(d["image_size"]))
     val_s,val_y = sample_pairs(*embed(model,val), ev["pairs_per_identity"], ev["impostor_pairs"], cfg["seed"])

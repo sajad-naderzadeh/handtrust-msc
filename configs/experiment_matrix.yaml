@@ -3,6 +3,7 @@ losses: [triplet, arcface]
 arms: [control, photometric, geometric]
 seeds: [2026, 2027, 2028]
 minimum_training_runs: 18
+classical_anchor: HOG cosine similarity (no training run)
 development_session: "1"
 held_out_session: "2"
 threshold_operating_point: fmr_0.01
