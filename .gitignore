@@ -1,5 +1,8 @@
 # Sensitive/local biometric data and generated artifacts
 data/dataset_*/
+data/*.rar
+data/ROI/
+data/tongji/
 data/splits/*.json
 data/pairs/*.json
 results/*
