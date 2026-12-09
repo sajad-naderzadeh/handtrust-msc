@@ -1,5 +1,5 @@
 # Frozen protocol specification before any licensed-data test evaluation.
-protocol_name: HandTrust-Bench Tongji core
+protocol_name: HandTrust MSc Tongji core
 protocol_version: 1
 status: pending_dataset_audit
 splitting_unit: subject_id

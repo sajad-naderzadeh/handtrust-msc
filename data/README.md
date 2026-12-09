@@ -15,7 +15,7 @@ The baseline is designed to work with either permitted pair (for example IITD v1
 as A and PolyU-IITD v3 as B); this is a deployment choice, not an endorsement
 that the datasets share consent scope or that they may be redistributed.
 
-## HandTrust-Bench core: audited metadata required
+## HandTrust MSc core: audited metadata required
 
 The MSc core expects Tongji/TJU with subject, palm, and session metadata. Do
 not infer these identifiers from filenames. After confirming the release,

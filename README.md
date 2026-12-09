@@ -1,6 +1,6 @@
-# HandTrust Baseline
+# HandTrust MSc
 
-Reproducible palmprint verification baseline with robustness and reliability analysis. Part of the preliminary HandTrust-AI research concept: trustworthy hand biometrics under identity-preserving variations.
+Reproducible palmprint verification benchmark with robustness and reliability analysis for the HandTrust MSc project.
 
 > This is an evaluation baseline, not a proposed method. It makes no claim of state-of-the-art performance. Populate reported numbers only after running the specified experiments.
 

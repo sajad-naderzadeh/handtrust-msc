@@ -1,0 +1,2 @@
+image_id,subject_id,palm_id,session_id,roi_verified,license_verified,notes
+# Example only; replace locally after the licensed dataset audit. Do not commit real metadata.
