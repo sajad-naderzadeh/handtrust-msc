@@ -5,6 +5,7 @@ data/ROI/
 data/tongji/
 data/splits/*.json
 data/pairs/*.json
+private/
 results/*
 !results/.gitkeep
 # Commit only curated, provenance-documented figures copied to docs/figures/.

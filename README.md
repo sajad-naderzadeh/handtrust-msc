@@ -16,6 +16,28 @@ The core study uses an audited Tongji/TJU contactless-palmprint release. Dataset
 
 The expected input is a pre-cropped palm ROI arranged by identity (optional session subfolders). Split generation creates a seed-pinned JSON manifest with disjoint identities. If session separation is required by the selected dataset, arrange sessions explicitly and extend the split policy before running; do not silently mix them across evaluation roles.
 
+Before any split, use only a dataset-owner-verified mapping—not filename guesses—to create the local metadata CSV and preflight it:
+
+```bash
+python src/audit_data.py --root data/ROI --metadata private/tongji_audit.csv \
+  --output private/tongji_audit_report.json
+```
+
+The report contains aggregate counts and failed checks, but does not establish
+the semantics of a supplied mapping; retain its source and licence evidence in
+the literature/data audit.
+
+For the documented Tongji release, make a local palm/session ledger first:
+
+```bash
+python src/prepare_tongji_index.py --root data/ROI --output private/tongji_palm_index.csv
+```
+
+The ledger establishes the documented 10-images-per-palm and matched-session
+layout only. It deliberately has no `subject_id`: do not fabricate it by
+pairing adjacent palms. Join a dataset-owner-verified subject mapping before
+creating the required subject-disjoint split.
+
 ## Setup
 
 ```bash
