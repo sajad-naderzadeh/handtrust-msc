@@ -23,6 +23,8 @@ def read_metadata(path):
     cleaned = []
     for row in rows:
         item = {field: row[field].strip() for field in REQUIRED_FIELDS}
+        if "identity_unit" in row:
+            item["identity_unit"] = row["identity_unit"].strip()
         if not all(item.values()):
             raise ValueError(f"Blank required metadata value: {row}")
         image = Path(item["image_id"])

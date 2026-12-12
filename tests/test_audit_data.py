@@ -14,4 +14,6 @@ def test_audit_checks_metadata_paths_and_session_coverage(tmp_path):
     metadata.write_text("image_id,subject_id,palm_id,session_id\nsession1/a.bmp,s1,L,1\nsession2/a.bmp,s1,L,2\n")
     report = audit_metadata(root, metadata)
     assert report["valid_for_split"]
+    assert report["identity_unit"] == "subject"
+    assert report["identities"] == 1
     assert report["images_per_session"] == {"1": 1, "2": 1}
