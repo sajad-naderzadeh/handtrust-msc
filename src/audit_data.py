@@ -43,7 +43,7 @@ def audit_metadata(root, metadata_path, required_sessions=("1", "2"), verify_ima
     absent_sessions = sorted(set(map(str, required_sessions)) - set(sessions))
     report = {
         "metadata_rows": len(records), "identity_unit": identity_unit, "identities": len(identities), "physical_palms": len(palms),
-        "images_per_session": dict(sorted(sessions.items())), "images_per_subject_palm_session": {
+        "images_per_session": dict(sorted(sessions.items())), "images_per_identity_palm_session": {
             "min": min(map(len, grouped.values())), "max": max(map(len, grouped.values())),
         }, "identities_missing_required_session": sum(not set(map(str, required_sessions)).issubset(values) for values in per_subject_sessions.values()),
         "required_sessions_absent": absent_sessions, "missing_file_count": len(missing), "unreadable_file_count": len(unreadable),
