@@ -165,7 +165,9 @@ def main():
     manifest["splitting_unit"] = split.get("splitting_unit", "unknown")
     if manifest["splitting_unit"] == "palm":
         manifest["scope_note"] = "Palm-disjoint protocol: public Tongji release lacks a subject-to-two-palms mapping."
-    Path(args.output).write_text(json.dumps(manifest, indent=2))
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(manifest, indent=2))
     print(f"Wrote {args.output}: genuine={manifest['genuine_pairs']}, impostor={manifest['impostor_pairs']}")
 
 
