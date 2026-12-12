@@ -35,10 +35,11 @@ def read_metadata(path):
 
 
 def records_for_partition(records, split, partition):
-    subjects = set(split["identities"][partition])
-    selected = [record for record in records if record["subject_id"] in subjects]
-    if {record["subject_id"] for record in selected} != subjects:
-        raise ValueError("Split references subject IDs absent from metadata.")
+    identities = set(split["identities"][partition])
+    field = "palm_id" if split.get("splitting_unit") == "palm" else "subject_id"
+    selected = [record for record in records if record[field] in identities]
+    if {record[field] for record in selected} != identities:
+        raise ValueError(f"Split references {field} values absent from metadata.")
     return selected
 
 
@@ -143,7 +144,7 @@ def main():
     parser.add_argument("--metadata", required=True)
     parser.add_argument("--split", required=True)
     parser.add_argument("--partition", default="test", choices=("train", "val", "test"))
-    parser.add_argument("--protocol", required=True, choices=("A", "B", "a", "b"))
+    parser.add_argument("--protocol", required=True, choices=("A", "B", "D", "a", "b", "d"))
     parser.add_argument("--output", required=True)
     parser.add_argument("--seed", type=int, default=2026)
     parser.add_argument("--session-one", default="1")
@@ -155,11 +156,15 @@ def main():
     parser.add_argument("--genuine-queries-per-reference", type=int, default=5)
     parser.add_argument("--impostor-subjects-per-reference", type=int, default=5)
     args = parser.parse_args()
-    records = records_for_partition(read_metadata(args.metadata), json.loads(Path(args.split).read_text()), args.partition)
+    split = json.loads(Path(args.split).read_text())
+    records = records_for_partition(read_metadata(args.metadata), split, args.partition)
     if args.pair_policy == "enrolment":
         manifest = build_enrolment_query_manifest(records, args.protocol, args.seed, args.reference_choices, args.genuine_queries_per_reference, args.impostor_subjects_per_reference, args.session_one, args.session_two)
     else:
         manifest = build_pair_manifest(records, args.protocol, args.seed, args.genuine_pairs_per_palm, args.impostor_pairs, args.session_one, args.session_two)
+    manifest["splitting_unit"] = split.get("splitting_unit", "unknown")
+    if manifest["splitting_unit"] == "palm":
+        manifest["scope_note"] = "Palm-disjoint protocol: public Tongji release lacks a subject-to-two-palms mapping."
     Path(args.output).write_text(json.dumps(manifest, indent=2))
     print(f"Wrote {args.output}: genuine={manifest['genuine_pairs']}, impostor={manifest['impostor_pairs']}")
 

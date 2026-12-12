@@ -1,5 +1,14 @@
 # Limitations and scientific scope
 
+## Tongji identity granularity
+
+The public Tongji naming convention identifies 600 physical palms and matches
+the same palm across sessions, but does not publish the mapping from two palms
+to each of 300 people. Tongji experiments in this repository are therefore
+**palm-disjoint**, not subject-disjoint. A different palm from the same
+unknown person can occur in another partition or as an impostor pair; no
+person-level generalisation or leakage claim is made.
+
 - This is an evaluation baseline, not a new method and not evidence of state-of-the-art performance.
 - Synthetic brightness, contrast, blur, noise, JPEG, rotation, and translation perturbations are not equivalent to real camera changes, populations, acquisition protocols, or physiological conditions.
 - Results depend on the selected datasets, their collection protocol, ROI preprocessing, number of identities, and sampled verification pairs. Fixed identity-disjoint splits reduce leakage but do not establish broad generalisation.

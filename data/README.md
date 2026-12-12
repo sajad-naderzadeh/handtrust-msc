@@ -15,7 +15,20 @@ The baseline is designed to work with either permitted pair (for example IITD v1
 as A and PolyU-IITD v3 as B); this is a deployment choice, not an endorsement
 that the datasets share consent scope or that they may be redistributed.
 
-## HandTrust MSc core: audited metadata required
+## HandTrust MSc Tongji execution: palm-disjoint metadata
+
+The public Tongji release documents 600 palm classes, ten images per palm per
+session, and matching filenames across sessions. It does not provide a public
+subject-to-two-palms mapping. For the current reproducible benchmark, create a
+local, explicit **palm-disjoint** metadata file and never call it a
+subject-disjoint protocol:
+
+```bash
+python src/prepare_tongji_palm_metadata.py --root data/ROI --output private/tongji_palm_proxy_metadata.csv
+python src/splits.py --metadata private/tongji_palm_proxy_metadata.csv --splitting-unit palm --output data/splits/tongji_palm_seed2026.json --seed 2026
+```
+
+## Subject-disjoint extension: audited metadata required
 
 The MSc core expects Tongji/TJU with subject, palm, and session metadata. Do
 not infer these identifiers from filenames. After confirming the release,

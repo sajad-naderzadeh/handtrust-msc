@@ -1,6 +1,6 @@
 experiment: tongji_triplet_geometric_seed2026
 seed: 2026
-data: {root: data/tongji, metadata_file: private/tongji_audit.csv, split_file: data/splits/tongji_subject_seed2026.json, development_session: "1", label_unit: palm, image_size: 224}
+data: {root: data/ROI, metadata_file: private/tongji_palm_proxy_metadata.csv, split_file: data/splits/tongji_palm_seed2026.json, development_session: "1", label_unit: palm, image_size: 224, protocol_scope: palm_disjoint}
 model: {embedding_dim: 128, pretrained: true}
 loss: {name: triplet, margin: 0.2}
 train: {epochs: 20, batch_size: 32, lr: 0.0001, weight_decay: 0.00001, num_workers: 2, augmentation: true, augmentation_arm: geometric, augmentation_probability: 0.5, device: auto, identities_per_batch: 8, samples_per_identity: 4, early_stopping_patience: 5, checkpoint: results/checkpoints/tongji_triplet_geometric_seed2026.pt}

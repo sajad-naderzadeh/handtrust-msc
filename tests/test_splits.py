@@ -32,6 +32,13 @@ def test_metadata_uses_subject_not_palm_as_splitting_unit(tmp_path):
     assert all(len(images) == 4 for images in identities.values())
 
 
+def test_metadata_can_split_by_palm_without_claiming_subject_identity(tmp_path):
+    metadata = tmp_path / "metadata.csv"
+    metadata.write_text("image_id,subject_id,palm_id,session_id\na.png,proxy_a,palm_a,1\nb.png,proxy_b,palm_b,1\n")
+    identities, _ = metadata_identities(metadata, splitting_unit="palm")
+    assert identities == {"palm_a": ["a.png"], "palm_b": ["b.png"]}
+
+
 def test_metadata_dataset_filters_to_development_session_and_palm_labels(tmp_path):
     root = tmp_path / "rois"; metadata = tmp_path / "metadata.csv"; split_file = tmp_path / "split.json"
     records = []
